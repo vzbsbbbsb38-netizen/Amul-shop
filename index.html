@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Amul Shop">
+<meta name="theme-color" content="#003087">
+<title>Amul Shop Manager</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&family=Noto+Sans:wght@400;500;600&display=swap');
+
+  :root {
+    --blue: #003087;
+    --blue2: #1a4fad;
+    --gold: #f5a800;
+    --white: #ffffff;
+    --bg: #eef2f9;
+    --card: #ffffff;
+    --text: #1a2340;
+    --sub: #6b7a99;
+    --red: #e03e3e;
+    --green: #1aaa55;
+    --orange: #f07020;
+    --border: #d0daea;
+    --shadow: 0 2px 12px rgba(0,48,135,0.10);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); font-family: 'Noto Sans', sans-serif; color: var(--text); overscroll-behavior: none; }
+
+  /* INSTALL BANNER */
+  #installBanner {
+    display: none;
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--blue);
+    color: white;
+    padding: 14px 16px;
+    z-index: 999;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.2);
+  }
+  #installBanner.show { display: flex; }
+  #installBanner p { flex: 1; font-size: 13px; font-weight: 600; }
+  .install-btn { background: var(--gold); color: var(--blue); border: none; padding: 9px 16px; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .dismiss-btn { background: transparent; color: rgba(255,255,255,0.6); border: none; font-size: 20px; cursor: pointer; }
+
+  /* HEADER */
+  .header {
+    background: var(--blue);
+    padding: 14px 16px 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo-circle {
+    width: 50px; height: 50px;
+    background: white;
+    border-radius: 50%;
+    border: 3px solid var(--gold);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-family: 'Baloo 2', sans-serif;
+    font-weight: 800; font-size: 11px;
+    color: var(--blue); text-align: center; line-height: 1.2;
+  }
+  .header-text h1 { font-family: 'Baloo 2', sans-serif; font-size: 22px; font-weight: 800; color: white; letter-spacing: 1px; font-style: italic; }
+  .header-text p { font-size: 11px; color: var(--gold); font-weight: 600; letter-spacing: 0.5px; }
+
+  /* TABS */
+  .tabs { display: flex; background: var(--blue); padding: 0 12px 12px; gap: 8px; }
+  .tab-btn { flex: 1; padding: 10px; border: none; border-radius: 10px; font-family: 'Baloo 2', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+  .tab-btn.active { background: var(--gold); color: var(--blue); }
+  .tab-btn:not(.active) { background: rgba(255,255,255,0.15); color: white; }
+
+  /* CONTENT */
+  .tab-content { display: none; padding: 14px 12px 100px; }
+  .tab-content.active { display: block; }
+
+  /* ITEMS */
+  .search-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .search-box { flex: 1; padding: 10px 14px; border: 2px solid var(--border); border-radius: 10px; font-size: 14px; background: white; outline: none; }
+  .search-box:focus { border-color: var(--blue2); }
+  .add-btn { width: 44px; height: 44px; background: var(--blue); color: white; border: none; border-radius: 10px; font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+  .items-grid { display: flex; flex-direction: column; gap: 10px; }
+  .item-card { background: var(--card); border-radius: 14px; padding: 12px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); border: 1.5px solid var(--border); }
+  .item-img { width: 58px; height: 58px; border-radius: 10px; background: var(--bg); flex-shrink: 0; border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 28px; overflow: hidden; }
+  .item-img img { width: 100%; height: 100%; object-fit: cover; }
+  .item-info { flex: 1; min-width: 0; }
+  .item-name { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-price { color: var(--blue2); font-size: 13px; font-weight: 600; margin-top: 2px; }
+  .item-stock { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 20px; margin-top: 4px; display: inline-block; }
+  .stock-ok { background: #e6f7ee; color: var(--green); }
+  .stock-low { background: #fff3e0; color: var(--orange); }
+  .stock-out { background: #fdeaea; color: var(--red); }
+  .item-actions { display: flex; flex-direction: column; gap: 6px; }
+  .icon-btn { width: 32px; height: 32px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+  .edit-btn { background: #e8effe; color: var(--blue); }
+  .del-btn { background: #fdeaea; color: var(--red); }
+
+  .empty-state { text-align: center; padding: 50px 20px; color: var(--sub); }
+  .empty-state .emoji { font-size: 60px; margin-bottom: 12px; }
+  .empty-state p { font-size: 16px; font-weight: 600; }
+
+  /* SALES */
+  .date-nav { background: white; border-radius: 14px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow); margin-bottom: 12px; border: 1.5px solid var(--border); }
+  .date-nav-btn { width: 36px; height: 36px; background: var(--bg); border: 1.5px solid var(--border); border-radius: 8px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .date-info { text-align: center; }
+  .date-info .day-name { font-family: 'Baloo 2', sans-serif; font-size: 18px; font-weight: 700; color: var(--blue); }
+  .date-info .date-str { font-size: 12px; color: var(--sub); }
+
+  .section-title { font-family: 'Baloo 2', sans-serif; font-size: 13px; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: 1px; margin: 14px 0 8px; display: flex; align-items: center; gap: 6px; }
+
+  .cash-card { background: white; border-radius: 14px; padding: 14px; box-shadow: var(--shadow); border: 1.5px solid var(--border); margin-bottom: 10px; }
+  .cash-row { display: flex; gap: 10px; }
+  .cash-field { flex: 1; }
+  .cash-field label { font-size: 11px; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px; }
+  .cash-input { width: 100%; padding: 10px 12px; border: 2px solid var(--border); border-radius: 10px; font-size: 16px; font-weight: 700; color: var(--text); outline: none; background: var(--bg); }
+  .cash-input:focus { border-color: var(--blue2); background: white; }
+
+  .upi-card { background: white; border-radius: 14px; padding: 14px; box-shadow: var(--shadow); border: 1.5px solid var(--border); margin-bottom: 10px; }
+  .upi-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .upi-field { flex: 1; }
+  .upi-field label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px; }
+  .upi-rcv label { color: var(--green); }
+  .upi-snd label { color: var(--red); }
+  .upi-oth label { color: var(--orange); }
+  .upi-input { width: 100%; padding: 10px 12px; border: 2px solid var(--border); border-radius: 10px; font-size: 15px; font-weight: 700; outline: none; background: var(--bg); }
+  .upi-input:focus { background: white; }
+  .upi-rcv .upi-input:focus { border-color: var(--green); }
+  .upi-snd .upi-input:focus { border-color: var(--red); }
+  .upi-oth .upi-input:focus { border-color: var(--orange); }
+
+  .upi-summary { background: #f0f9ff; border: 1.5px solid #b3d9f7; border-radius: 10px; padding: 10px 12px; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .upi-badge { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 20px; }
+  .badge-green { background: #e6f7ee; color: var(--green); }
+  .badge-red { background: #fdeaea; color: var(--red); }
+  .badge-orange { background: #fff3e0; color: var(--orange); }
+  .badge-blue { background: #e8effe; color: var(--blue2); font-weight: 700; }
+
+  .earning-card { background: linear-gradient(135deg, var(--blue) 0%, var(--blue2) 100%); border-radius: 16px; padding: 18px; color: white; box-shadow: 0 4px 20px rgba(0,48,135,0.3); margin-bottom: 10px; }
+  .earning-label { font-size: 11px; font-weight: 700; opacity: 0.75; text-transform: uppercase; letter-spacing: 1px; }
+  .earning-amount { font-family: 'Baloo 2', sans-serif; font-size: 36px; font-weight: 800; color: var(--gold); margin: 4px 0; }
+  .earning-sub { font-size: 12px; opacity: 0.75; }
+  .earning-grid { display: flex; gap: 8px; margin-top: 12px; }
+  .earning-mini { flex: 1; background: rgba(255,255,255,0.12); border-radius: 10px; padding: 8px 10px; text-align: center; }
+  .earning-mini .mini-label { font-size: 10px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.5px; }
+  .earning-mini .mini-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+  .save-btn { width: 100%; padding: 15px; background: var(--blue); color: white; border: none; border-radius: 14px; font-family: 'Baloo 2', sans-serif; font-size: 17px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 15px rgba(0,48,135,0.3); margin-top: 14px; transition: all 0.2s; }
+  .save-btn:active { transform: scale(0.98); }
+  .history-btn { width: 100%; padding: 12px; background: white; color: var(--blue); border: 2px solid var(--blue); border-radius: 12px; font-family: 'Baloo 2', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 200; align-items: flex-end; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: white; border-radius: 20px 20px 0 0; padding: 20px 16px 30px; width: 100%; max-height: 90vh; overflow-y: auto; }
+  .modal-title { font-family: 'Baloo 2', sans-serif; font-size: 20px; font-weight: 800; color: var(--blue); margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; }
+  .modal-close { font-size: 24px; cursor: pointer; color: var(--sub); background: none; border: none; }
+  .form-field { margin-bottom: 14px; }
+  .form-field label { font-size: 12px; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 5px; }
+  .form-input { width: 100%; padding: 12px 14px; border: 2px solid var(--border); border-radius: 10px; font-size: 15px; outline: none; }
+  .form-input:focus { border-color: var(--blue2); }
+  .form-row { display: flex; gap: 10px; }
+  .form-row .form-field { flex: 1; }
+  .submit-btn { width: 100%; padding: 14px; background: var(--blue); color: white; border: none; border-radius: 12px; font-family: 'Baloo 2', sans-serif; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 6px; }
+
+  .photo-preview { width: 80px; height: 80px; border-radius: 12px; border: 2px dashed var(--border); display: flex; align-items: center; justify-content: center; font-size: 32px; background: var(--bg); overflow: hidden; cursor: pointer; }
+  .photo-preview img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(100px); background: #1a2340; color: white; padding: 12px 22px; border-radius: 30px; font-size: 14px; font-weight: 600; transition: transform 0.3s; z-index: 999; white-space: nowrap; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* HISTORY */
+  .history-list { display: flex; flex-direction: column; gap: 10px; max-height: 70vh; overflow-y: auto; }
+  .history-item { background: var(--bg); border-radius: 12px; padding: 12px 14px; border: 1.5px solid var(--border); }
+  .history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .history-date { font-weight: 700; font-size: 14px; color: var(--blue); }
+  .history-earn { font-weight: 800; color: var(--gold); font-size: 15px; }
+  .history-details { display: flex; flex-wrap: wrap; gap: 6px; }
+  .h-badge { font-size: 11px; padding: 3px 8px; border-radius: 20px; font-weight: 600; }
+  .del-history-btn { font-size: 12px; color: var(--red); background: #fdeaea; border: none; border-radius: 6px; padding: 4px 8px; cursor: pointer; margin-top: 6px; }
+
+  /* EXPORT BTN */
+  .export-btn { width: 100%; padding: 11px; background: #e8effe; color: var(--blue2); border: 2px solid var(--blue2); border-radius: 12px; font-family: 'Baloo 2', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<!-- INSTALL BANNER -->
+<div id="installBanner">
+  <p>📲 Install Amul Shop as App!</p>
+  <button class="install-btn" onclick="installApp()">Install</button>
+  <button class="dismiss-btn" onclick="dismissInstall()">✕</button>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo-circle">AMUL<br>🐄</div>
+  <div class="header-text">
+    <h1>AMUL SHOP</h1>
+    <p>📦 Stock & Sales Manager</p>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('items')">📦 Items</button>
+  <button class="tab-btn" onclick="switchTab('sales')">💰 Sales</button>
+</div>
+
+<!-- ITEMS TAB -->
+<div id="tab-items" class="tab-content active">
+  <div class="search-row">
+    <input class="search-box" type="text" placeholder="🔍 Search items..." oninput="renderItems()" id="searchInput">
+    <button class="add-btn" onclick="openAddItem()">+</button>
+  </div>
+  <div class="items-grid" id="itemsGrid"></div>
+</div>
+
+<!-- SALES TAB -->
+<div id="tab-sales" class="tab-content">
+  <div class="date-nav">
+    <button class="date-nav-btn" onclick="changeDate(-1)">◀</button>
+    <div class="date-info">
+      <div class="day-name" id="dayName">—</div>
+      <div class="date-str" id="dateStr">—</div>
+    </div>
+    <button class="date-nav-btn" onclick="changeDate(1)">▶</button>
+  </div>
+
+  <div class="section-title">💵 Cash Details</div>
+  <div class="cash-card">
+    <div class="cash-row">
+      <div class="cash-field">
+        <label>Opening Cash ₹</label>
+        <input class="cash-input" type="number" id="openingCash" placeholder="0" oninput="calcEarning()">
+      </div>
+      <div class="cash-field">
+        <label>Closing Cash ₹</label>
+        <input class="cash-input" type="number" id="closingCash" placeholder="0" oninput="calcEarning()">
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">📱 UPI Details</div>
+  <div class="upi-card">
+    <div class="upi-row">
+      <div class="upi-field upi-rcv">
+        <label>✅ UPI Received ₹</label>
+        <input class="upi-input" type="number" id="upiReceived" placeholder="0" oninput="calcEarning()">
+      </div>
+      <div class="upi-field upi-snd">
+        <label>❌ UPI Sent ₹</label>
+        <input class="upi-input" type="number" id="upiSent" placeholder="0" oninput="calcEarning()">
+      </div>
+    </div>
+    <div class="upi-row">
+      <div class="upi-field upi-oth" style="max-width:50%">
+        <label>🔄 Other / Refund ₹</label>
+        <input class="upi-input" type="number" id="upiOther" placeholder="0" oninput="calcEarning()">
+      </div>
+    </div>
+    <div class="upi-summary" id="upiSummary">
+      <span class="upi-badge badge-green">✅ Received: ₹0</span>
+      <span class="upi-badge badge-red">❌ Sent: ₹0</span>
+      <span class="upi-badge badge-orange">🔄 Other: ₹0</span>
+      <span class="upi-badge badge-blue">Net UPI: ₹0</span>
+    </div>
+  </div>
+
+  <div class="earning-card">
+    <div class="earning-label">💰 Today's Earning (14% Margin)</div>
+    <div class="earning-amount" id="earningAmt">₹ 0</div>
+    <div class="earning-sub" id="earningSub">14% of ₹0 total sales</div>
+    <div class="earning-grid">
+      <div class="earning-mini"><div class="mini-label">Cash Sales</div><div class="mini-val" id="cashSales">₹0</div></div>
+      <div class="earning-mini"><div class="mini-label">UPI Net</div><div class="mini-val" id="upiNet">₹0</div></div>
+      <div class="earning-mini"><div class="mini-label">Total Sales</div><div class="mini-val" id="totalSales">₹0</div></div>
+    </div>
+  </div>
+
+  <button class="save-btn" onclick="saveSalesData()">💾 Save Today's Data</button>
+  <button class="history-btn" onclick="openHistory()">📋 View Sales History</button>
+  <button class="export-btn" onclick="exportData()">📤 Export Data (JSON Backup)</button>
+</div>
+
+<!-- ADD/EDIT ITEM MODAL -->
+<div class="modal-overlay" id="itemModal">
+  <div class="modal">
+    <div class="modal-title">
+      <span id="modalTitle">Add Item</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="form-field">
+      <label>Photo (optional)</label>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="photo-preview" id="photoPreview" onclick="document.getElementById('photoInput').click()">📷</div>
+        <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="handlePhoto(event)">
+        <small style="color:var(--sub);font-size:12px">Tap to add photo<br>from gallery</small>
+      </div>
+    </div>
+    <div class="form-field">
+      <label>Item Name *</label>
+      <input class="form-input" type="text" id="itemName" placeholder="e.g. Amul Butter 100g">
+    </div>
+    <div class="form-row">
+      <div class="form-field">
+        <label>Price (₹) *</label>
+        <input class="form-input" type="number" id="itemPrice" placeholder="50">
+      </div>
+      <div class="form-field">
+        <label>Stock (qty) *</label>
+        <input class="form-input" type="number" id="itemStock" placeholder="10">
+      </div>
+    </div>
+    <div class="form-field">
+      <label>Low Stock Alert (qty)</label>
+      <input class="form-input" type="number" id="itemLowAlert" placeholder="5">
+    </div>
+    <button class="submit-btn" onclick="saveItem()">✅ Save Item</button>
+  </div>
+</div>
+
+<!-- HISTORY MODAL -->
+<div class="modal-overlay" id="historyModal">
+  <div class="modal">
+    <div class="modal-title">
+      <span>📋 Sales History</span>
+      <button class="modal-close" onclick="closeHistory()">✕</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== STATE =====
+let items = [], salesData = {}, currentDate = new Date(), editingId = null, currentPhoto = null;
+let deferredInstallPrompt = null;
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function dateKey(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+
+// ===== PWA INSTALL =====
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  document.getElementById('installBanner').classList.add('show');
+});
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').classList.remove('show');
+  showToast('✅ App installed!');
+});
+function installApp() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.then(() => { deferredInstallPrompt = null; });
+  }
+  document.getElementById('installBanner').classList.remove('show');
+}
+function dismissInstall() { document.getElementById('installBanner').classList.remove('show'); }
+
+// ===== SERVICE WORKER =====
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+
+// ===== STORAGE =====
+let db = null;
+function initDB() {
+  return new Promise(resolve => {
+    if (!window.indexedDB) { resolve(false); return; }
+    const req = indexedDB.open('AmulShopDB', 2);
+    req.onupgradeneeded = e => { const d = e.target.result; if (!d.objectStoreNames.contains('store')) d.createObjectStore('store', { keyPath: 'key' }); };
+    req.onsuccess = e => { db = e.target.result; resolve(true); };
+    req.onerror = () => resolve(false);
+  });
+}
+function saveAll() {
+  try { localStorage.setItem('amul_items_v2', JSON.stringify(items)); localStorage.setItem('amul_sales_v2', JSON.stringify(salesData)); } catch(e){}
+  if (db) { try { const tx = db.transaction('store','readwrite'); const s = tx.objectStore('store'); s.put({key:'items',value:items}); s.put({key:'sales',value:salesData}); } catch(e){} }
+}
+function loadFromDB() {
+  return new Promise(resolve => {
+    if (!db) { resolve(false); return; }
+    try {
+      const tx = db.transaction('store','readonly'), s = tx.objectStore('store');
+      const r1 = s.get('items');
+      r1.onsuccess = () => {
+        if (r1.result) items = r1.result.value;
+        const r2 = s.get('sales');
+        r2.onsuccess = () => { if (r2.result) salesData = r2.result.value; resolve(true); };
+        r2.onerror = () => resolve(false);
+      };
+      r1.onerror = () => resolve(false);
+    } catch(e) { resolve(false); }
+  });
+}
+async function loadAll() {
+  const ok = await loadFromDB();
+  if (!ok || items.length === 0) {
+    try {
+      const i = localStorage.getItem('amul_items_v2'), s = localStorage.getItem('amul_sales_v2');
+      if (i) items = JSON.parse(i);
+      if (s) salesData = JSON.parse(s);
+    } catch(e){}
+  }
+}
+
+// ===== EXPORT / IMPORT =====
+function exportData() {
+  const data = { items, salesData, exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `amul-backup-${dateKey(new Date())}.json`; a.click();
+  URL.revokeObjectURL(url);
+  showToast('📤 Backup file saved!');
+}
+
+// ===== TABS =====
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', (i===0&&tab==='items')||(i===1&&tab==='sales')));
+  document.getElementById('tab-items').classList.toggle('active', tab==='items');
+  document.getElementById('tab-sales').classList.toggle('active', tab==='sales');
+  if (tab==='sales') loadSalesForDate();
+}
+
+// ===== ITEMS =====
+function renderItems() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const filtered = items.filter(i => i.name.toLowerCase().includes(q));
+  const grid = document.getElementById('itemsGrid');
+  if (!filtered.length) { grid.innerHTML = `<div class="empty-state"><div class="emoji">🧀</div><p>No items found.</p><small>Tap + to add products!</small></div>`; return; }
+  grid.innerHTML = filtered.map(item => {
+    const low = item.lowAlert||5;
+    let sc='stock-ok', sl=`Stock: ${item.stock}`;
+    if (!item.stock){sc='stock-out';sl='Out of Stock!';}
+    else if(item.stock<=low){sc='stock-low';sl=`Low! ${item.stock} left`;}
+    const img = item.photo ? `<img src="${item.photo}">` : `<span style="font-size:28px">🧀</span>`;
+    return `<div class="item-card"><div class="item-img">${img}</div><div class="item-info"><div class="item-name">${item.name}</div><div class="item-price">₹${item.price}</div><div class="item-stock ${sc}">${sl}</div></div><div class="item-actions"><button class="icon-btn edit-btn" onclick="openEditItem('${item.id}')">✏️</button><button class="icon-btn del-btn" onclick="deleteItem('${item.id}')">🗑️</button></div></div>`;
+  }).join('');
+}
+function openAddItem() {
+  editingId=null; currentPhoto=null;
+  ['itemName','itemPrice','itemStock','itemLowAlert'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('photoPreview').innerHTML='📷';
+  document.getElementById('modalTitle').textContent='Add Item';
+  document.getElementById('itemModal').classList.add('open');
+}
+function openEditItem(id) {
+  const item = items.find(i=>i.id===id); if(!item) return;
+  editingId=id; currentPhoto=item.photo||null;
+  document.getElementById('itemName').value=item.name;
+  document.getElementById('itemPrice').value=item.price;
+  document.getElementById('itemStock').value=item.stock;
+  document.getElementById('itemLowAlert').value=item.lowAlert||5;
+  document.getElementById('photoPreview').innerHTML=item.photo?`<img src="${item.photo}">`:'📷';
+  document.getElementById('modalTitle').textContent='Edit Item';
+  document.getElementById('itemModal').classList.add('open');
+}
+function handlePhoto(e) {
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{ currentPhoto=ev.target.result; document.getElementById('photoPreview').innerHTML=`<img src="${currentPhoto}">`; };
+  reader.readAsDataURL(file);
+}
+function saveItem() {
+  const name=document.getElementById('itemName').value.trim();
+  const price=parseFloat(document.getElementById('itemPrice').value)||0;
+  const stock=parseInt(document.getElementById('itemStock').value)||0;
+  const low=parseInt(document.getElementById('itemLowAlert').value)||5;
+  if(!name){showToast('⚠️ Item name daalo!');return;}
+  if(editingId){const idx=items.findIndex(i=>i.id===editingId);items[idx]={...items[idx],name,price,stock,lowAlert:low,photo:currentPhoto};showToast('✅ Item updated!');}
+  else{items.push({id:Date.now().toString(),name,price,stock,lowAlert:low,photo:currentPhoto});showToast('✅ Item added!');}
+  saveAll(); closeModal(); renderItems();
+}
+function deleteItem(id) {
+  if(!confirm('Delete this item?')) return;
+  items=items.filter(i=>i.id!==id); saveAll(); renderItems(); showToast('🗑️ Deleted');
+}
+function closeModal(){document.getElementById('itemModal').classList.remove('open');}
+
+// ===== SALES =====
+function updateDateDisplay() {
+  document.getElementById('dayName').textContent=DAYS[currentDate.getDay()];
+  document.getElementById('dateStr').textContent=`${String(currentDate.getDate()).padStart(2,'0')} ${MONTHS[currentDate.getMonth()]} ${currentDate.getFullYear()}`;
+}
+function changeDate(d) {
+  saveSalesInputs();
+  currentDate.setDate(currentDate.getDate()+d);
+  updateDateDisplay(); loadSalesForDate();
+}
+function loadSalesForDate() {
+  const data=salesData[dateKey(currentDate)]||{};
+  document.getElementById('openingCash').value=data.opening||'';
+  document.getElementById('closingCash').value=data.closing||'';
+  document.getElementById('upiReceived').value=data.upiReceived||'';
+  document.getElementById('upiSent').value=data.upiSent||'';
+  document.getElementById('upiOther').value=data.upiOther||'';
+  calcEarning();
+}
+function saveSalesInputs(){salesData[dateKey(currentDate)]=getSalesValues();}
+function getSalesValues(){
+  return {
+    opening:parseFloat(document.getElementById('openingCash').value)||0,
+    closing:parseFloat(document.getElementById('closingCash').value)||0,
+    upiReceived:parseFloat(document.getElementById('upiReceived').value)||0,
+    upiSent:parseFloat(document.getElementById('upiSent').value)||0,
+    upiOther:parseFloat(document.getElementById('upiOther').value)||0,
+  };
+}
+function calcEarning() {
+  const v=getSalesValues();
+  const cashSales=Math.max(0,v.closing-v.opening);
+  const upiNet=v.upiReceived-v.upiSent+v.upiOther;
+  const totalSales=cashSales+v.upiReceived;
+  const earning=totalSales*0.14;
+  document.getElementById('earningAmt').textContent=`₹ ${earning.toFixed(2)}`;
+  document.getElementById('earningSub').textContent=`14% of ₹${totalSales.toFixed(2)} total sales`;
+  document.getElementById('cashSales').textContent=`₹${cashSales.toFixed(0)}`;
+  document.getElementById('upiNet').textContent=`₹${upiNet.toFixed(0)}`;
+  document.getElementById('totalSales').textContent=`₹${totalSales.toFixed(0)}`;
+  document.getElementById('upiSummary').innerHTML=`
+    <span class="upi-badge badge-green">✅ Received: ₹${v.upiReceived.toFixed(0)}</span>
+    <span class="upi-badge badge-red">❌ Sent: ₹${v.upiSent.toFixed(0)}</span>
+    <span class="upi-badge badge-orange">🔄 Other: ₹${v.upiOther.toFixed(0)}</span>
+    <span class="upi-badge badge-blue">Net UPI: ₹${upiNet.toFixed(0)}</span>`;
+}
+function saveSalesData(){saveSalesInputs();saveAll();showToast('✅ Data saved!');}
+
+// ===== HISTORY =====
+function openHistory() {
+  const list=document.getElementById('historyList');
+  const keys=Object.keys(salesData).sort().reverse();
+  if(!keys.length){list.innerHTML='<p style="text-align:center;color:var(--sub);padding:20px">No saved data yet.</p>';}
+  else{
+    list.innerHTML=keys.map(k=>{
+      const d=salesData[k];
+      const cashSales=Math.max(0,(d.closing||0)-(d.opening||0));
+      const total=cashSales+(d.upiReceived||0);
+      const earn=(total*0.14).toFixed(2);
+      const dateObj=new Date(k);
+      const label=`${DAYS[dateObj.getDay()]}, ${String(dateObj.getDate()).padStart(2,'0')} ${MONTHS[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
+      return `<div class="history-item"><div class="history-header"><span class="history-date">${label}</span><span class="history-earn">₹${earn}</span></div><div class="history-details"><span class="h-badge badge-blue">Open: ₹${d.opening||0}</span><span class="h-badge badge-green">Close: ₹${d.closing||0}</span><span class="h-badge badge-green">UPI✅: ₹${d.upiReceived||0}</span><span class="h-badge badge-red">UPI❌: ₹${d.upiSent||0}</span><span class="h-badge badge-orange">Other: ₹${d.upiOther||0}</span><span class="h-badge" style="background:#e8effe;color:var(--blue2)">Total: ₹${total.toFixed(0)}</span></div><button class="del-history-btn" onclick="deleteHistory('${k}')">🗑️ Delete</button></div>`;
+    }).join('');
+  }
+  document.getElementById('historyModal').classList.add('open');
+}
+function deleteHistory(k){if(!confirm('Delete?'))return;delete salesData[k];saveAll();openHistory();showToast('🗑️ Deleted');}
+function closeHistory(){document.getElementById('historyModal').classList.remove('open');}
+
+// ===== TOAST =====
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+
+// ===== INIT =====
+async function init(){await initDB();await loadAll();updateDateDisplay();loadSalesForDate();renderItems();}
+init();
+</script>
+</body>
+</html>
